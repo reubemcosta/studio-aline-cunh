@@ -149,15 +149,16 @@
       <div id="aba-servicos" class="painel-secao">
         <h3 class="categoria-titulo">Adicionar ou Editar Tabela de Serviços</h3>
         <form id="form-servico" class="grid-2" style="margin-bottom:20px;">
+          <input type="hidden" id="srv-id-edit" />
           <input type="text" id="srv-cat" class="form-control" placeholder="Categoria (Ex: Botox Capilar)" required />
           <input type="text" id="srv-nome" class="form-control" placeholder="Nome (Ex: Botox Cabelo M)" required />
           <input type="number" step="0.01" id="srv-preco" class="form-control" placeholder="Valor R$" required />
           <input type="text" id="srv-bonus" class="form-control" placeholder="Bônus (Ex: Limpeza de pontas GRÁTIS)" />
           <input type="text" id="srv-desc" class="form-control" placeholder="Descrição breve" style="grid-column:1/-1;" />
-          <button type="submit" class="btn-gold" style="grid-column:1/-1; justify-content:center;">Adicionar Serviço na Tabela</button>
+          <button type="submit" id="btn-salvar-srv" class="btn-gold" style="grid-column:1/-1; justify-content:center;">Adicionar Serviço na Tabela</button>
         </form>
         <table class="tabela-admin">
-          <thead><tr><th>Categoria</th><th>Serviço</th><th>Preço</th><th>Bônus</th><th>Ação</th></tr></thead>
+          <thead><tr><th>Categoria</th><th>Serviço</th><th>Preço</th><th>Bônus</th><th>Ações</th></tr></thead>
           <tbody id="lista-servicos-admin"></tbody>
         </table>
       </div>
@@ -165,15 +166,17 @@
       <div id="aba-produtos" class="painel-secao">
         <h3 class="categoria-titulo">Divulgar Material de Cabelo / Produtos</h3>
         <form id="form-produto" class="grid-2" style="margin-bottom:20px;">
+          <input type="hidden" id="prd-id-edit" />
+          <input type="hidden" id="prd-img-atual" />
           <input type="text" id="prd-nome" class="form-control" placeholder="Nome do Produto" required />
           <input type="text" id="prd-marca" class="form-control" placeholder="Marca (Ex: Mag Hair Cosméticos)" />
           <input type="number" step="0.01" id="prd-preco" class="form-control" placeholder="Valor de Venda R$" required />
           <input type="file" id="prd-foto" class="form-control" accept="image/*" />
           <input type="text" id="prd-desc" class="form-control" placeholder="Descrição e benefícios do produto" style="grid-column:1/-1;" />
-          <button type="submit" class="btn-gold" style="grid-column:1/-1; justify-content:center;">Publicar Produto no Site</button>
+          <button type="submit" id="btn-salvar-prd" class="btn-gold" style="grid-column:1/-1; justify-content:center;">Publicar Produto no Site</button>
         </form>
         <table class="tabela-admin">
-          <thead><tr><th>Produto</th><th>Marca</th><th>Valor</th><th>Ação</th></tr></thead>
+          <thead><tr><th>Produto</th><th>Marca</th><th>Valor</th><th>Ações</th></tr></thead>
           <tbody id="lista-produtos-admin"></tbody>
         </table>
       </div>
@@ -196,6 +199,8 @@
   <script src="config.js"></script>
   <script>
     let dadosFinanceirosAtuais = [];
+    let listaServicosCache = [];
+    let listaProdutosCache = [];
 
     async function checarAuth() {
       supabaseClient.auth.onAuthStateChange((event, session) => {
@@ -279,6 +284,7 @@
     }
 
     async function mudarStatus(id, status) { await supabaseClient.from('agendamentos').update({ status }).eq('id', id); carregarAgenda(); }
+
     async function carregarFinanceiro() {
       const mes = Number(document.getElementById('fin-mes').value);
       const ano = Number(document.getElementById('fin-ano').value);
@@ -326,34 +332,68 @@
       link.download = 'financeiro-aline-cunha.csv';
       link.click();
     }
-
     async function carregarServicosAdmin() {
       const { data } = await supabaseClient.from('servicos').select('*').order('categoria');
-      document.getElementById('lista-servicos-admin').innerHTML = (data || []).map(s => '<tr><td>' + s.categoria + '</td><td>' + s.nome + '</td><td>' + formatarMoeda(s.preco) + '</td><td>' + (s.bonus || '-') + '</td><td><button onclick="excluirItem(\'servicos\', \'' + s.id + '\', carregarServicosAdmin)" class="btn-mini" style="background:#ef4444; color:#fff;">Excluir</button></td></tr>').join('');
+      listaServicosCache = data || [];
+      document.getElementById('lista-servicos-admin').innerHTML = listaServicosCache.map(s => '<tr><td>' + s.categoria + '</td><td>' + s.nome + '</td><td>' + formatarMoeda(s.preco) + '</td><td>' + (s.bonus || '-') + '</td><td><button onclick="editarServico(\'' + s.id + '\')" class="btn-mini" style="background:var(--dourado); color:#000;">Editar</button><button onclick="excluirItem(\'servicos\', \'' + s.id + '\', carregarServicosAdmin)" class="btn-mini" style="background:#ef4444; color:#fff;">Excluir</button></td></tr>').join('');
+    }
+
+    function editarServico(id) {
+      const s = listaServicosCache.find(item => item.id === id);
+      if (!s) return;
+      document.getElementById('srv-id-edit').value = s.id;
+      document.getElementById('srv-cat').value = s.categoria;
+      document.getElementById('srv-nome').value = s.nome;
+      document.getElementById('srv-preco').value = s.preco;
+      document.getElementById('srv-bonus').value = s.bonus || '';
+      document.getElementById('srv-desc').value = s.descricao || '';
+      document.getElementById('btn-salvar-srv').textContent = 'Salvar Alteração no Serviço';
+      document.getElementById('aba-servicos').scrollIntoView({ behavior: 'smooth' });
     }
 
     document.getElementById('form-servico').addEventListener('submit', async (e) => {
       e.preventDefault();
-      await supabaseClient.from('servicos').insert([{
+      const idEdit = document.getElementById('srv-id-edit').value;
+      const payload = {
         categoria: document.getElementById('srv-cat').value,
         nome: document.getElementById('srv-nome').value,
         preco: Number(document.getElementById('srv-preco').value),
         bonus: document.getElementById('srv-bonus').value,
         descricao: document.getElementById('srv-desc').value
-      }]);
+      };
+      if (idEdit) await supabaseClient.from('servicos').update(payload).eq('id', idEdit);
+      else await supabaseClient.from('servicos').insert([payload]);
+
       e.target.reset();
+      document.getElementById('srv-id-edit').value = '';
+      document.getElementById('btn-salvar-srv').textContent = 'Adicionar Serviço na Tabela';
       carregarServicosAdmin();
-      alert('Serviço adicionado!');
+      alert('Tabela de serviços atualizada!');
     });
 
     async function carregarProdutosAdmin() {
       const { data } = await supabaseClient.from('produtos').select('*');
-      document.getElementById('lista-produtos-admin').innerHTML = (data || []).map(p => '<tr><td>' + p.nome + '</td><td>' + (p.marca || '-') + '</td><td>' + formatarMoeda(p.preco) + '</td><td><button onclick="excluirItem(\'produtos\', \'' + p.id + '\', carregarProdutosAdmin)" class="btn-mini" style="background:#ef4444; color:#fff;">Excluir</button></td></tr>').join('');
+      listaProdutosCache = data || [];
+      document.getElementById('lista-produtos-admin').innerHTML = listaProdutosCache.map(p => '<tr><td>' + p.nome + '</td><td>' + (p.marca || '-') + '</td><td>' + formatarMoeda(p.preco) + '</td><td><button onclick="editarProduto(\'' + p.id + '\')" class="btn-mini" style="background:var(--dourado); color:#000;">Editar</button><button onclick="excluirItem(\'produtos\', \'' + p.id + '\', carregarProdutosAdmin)" class="btn-mini" style="background:#ef4444; color:#fff;">Excluir</button></td></tr>').join('');
+    }
+
+    function editarProduto(id) {
+      const p = listaProdutosCache.find(item => item.id === id);
+      if (!p) return;
+      document.getElementById('prd-id-edit').value = p.id;
+      document.getElementById('prd-img-atual').value = p.imagem_url || '';
+      document.getElementById('prd-nome').value = p.nome;
+      document.getElementById('prd-marca').value = p.marca || '';
+      document.getElementById('prd-preco').value = p.preco;
+      document.getElementById('prd-desc').value = p.descricao || '';
+      document.getElementById('btn-salvar-prd').textContent = 'Salvar Alteração no Produto';
+      document.getElementById('aba-produtos').scrollIntoView({ behavior: 'smooth' });
     }
 
     document.getElementById('form-produto').addEventListener('submit', async (e) => {
       e.preventDefault();
-      let urlFinal = '';
+      const idEdit = document.getElementById('prd-id-edit').value;
+      let urlFinal = document.getElementById('prd-img-atual').value;
       const arquivo = document.getElementById('prd-foto').files[0];
 
       if (arquivo) {
@@ -364,18 +404,23 @@
         urlFinal = pub.publicUrl;
       }
 
-      const { error } = await supabaseClient.from('produtos').insert([{
+      const payload = {
         nome: document.getElementById('prd-nome').value,
         marca: document.getElementById('prd-marca').value,
         preco: Number(document.getElementById('prd-preco').value),
         imagem_url: urlFinal,
         descricao: document.getElementById('prd-desc').value
-      }]);
+      };
 
-      if (error) { alert('Erro ao salvar produto: ' + error.message); return; }
+      if (idEdit) await supabaseClient.from('produtos').update(payload).eq('id', idEdit);
+      else await supabaseClient.from('produtos').insert([payload]);
+
       e.target.reset();
+      document.getElementById('prd-id-edit').value = '';
+      document.getElementById('prd-img-atual').value = '';
+      document.getElementById('btn-salvar-prd').textContent = 'Publicar Produto no Site';
       carregarProdutosAdmin();
-      alert('Produto publicado com sucesso!');
+      alert('Produto atualizado com sucesso!');
     });
 
     async function carregarConfigSite() {
