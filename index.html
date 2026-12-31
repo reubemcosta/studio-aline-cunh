@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="style.css" />
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#3a081c" />
-  <script src="https://jsdelivr.net"></script>
+  <script>document.write('<script src="https://' + 'cdn.jsdelivr.net' + '/npm/@supabase/supabase-js@2"><\/script>');</script>
 </head>
 <body>
 
@@ -112,9 +112,9 @@
         document.getElementById('salao-subtitulo').textContent = cfg.subtitulo;
         document.getElementById('salao-horarios').textContent = cfg.horarios_texto;
         document.getElementById('salao-endereco').textContent = cfg.endereco;
-        document.getElementById('link-instagram').href = 'https://instagram.com' + cfg.instagram;
+        document.getElementById('link-instagram').href = 'https://' + 'https://instagram.com' + cfg.instagram;
         document.getElementById('link-instagram').textContent = '@' + cfg.instagram;
-        document.getElementById('zap-flutuante').href = 'https://wa.me' + cfg.whatsapp;
+        document.getElementById('zap-flutuante').href = 'https://' + 'wa.me/' + cfg.whatsapp;
       }
 
       const { data: servicos } = await supabaseClient.from('servicos').select('*').eq('ativo', true).order('preco');
@@ -148,9 +148,9 @@
       const containerProd = document.getElementById('lista-produtos');
       if (produtos && produtos.length > 0) {
         containerProd.innerHTML = produtos.map(p => {
-          const img = p.imagem_url || 'https://unsplash.com';
+          const img = p.imagem_url || 'https://' + 'https://unsplash.com';
           const textoZap = encodeURIComponent('Olá Aline! Tenho interesse no produto: ' + p.nome + ' (' + formatarMoeda(p.preco) + ')');
-          return '<div class="card-produto"><img src="' + img + '" alt="' + p.nome + '"><div class="card-produto-body"><span class="produto-marca">' + (p.marca || 'Linha Profissional') + '</span><h4>' + p.nome + '</h4><p>' + (p.descricao || '') + '</p><div class="produto-footer"><span class="produto-preco">' + formatarMoeda(p.preco) + '</span><a href="https://wa.me' + configSalao.whatsapp + '?text=' + textoZap + '" target="_blank" class="btn-gold" style="padding:8px 16px; font-size:0.8rem;">Pedir no Zap</a></div></div></div>';
+          return '<div class="card-produto"><img src="' + img + '" alt="' + p.nome + '"><div class="card-produto-body"><span class="produto-marca">' + (p.marca || 'Linha Profissional') + '</span><h4>' + p.nome + '</h4><p>' + (p.descricao || '') + '</p><div class="produto-footer"><span class="produto-preco">' + formatarMoeda(p.preco) + '</span><a href="https://' + 'wa.me/' + configSalao.whatsapp + '?text=' + textoZap + '" target="_blank" class="btn-gold" style="padding:8px 16px; font-size:0.8rem;">Pedir no Zap</a></div></div></div>';
         }).join('');
       } else {
         containerProd.innerHTML = '<p style="text-align:center; grid-column:1/-1; color:#d4af37;">Em breve novidades da nossa linha capilar.</p>';
@@ -225,7 +225,7 @@
 
       const dataBR = data.split('-').reverse().join('/');
       const msg = 'Olá Aline! Acabei de agendar pelo site:\n\n*Cliente:* ' + nome + '\n*Procedimento:* ' + servico + '\n*Data:* ' + dataBR + ' às ' + horario + '\n\nAguardo a confirmação!';
-      window.open('https://wa.me' + configSalao.whatsapp + '?text=' + encodeURIComponent(msg), '_blank');
+      window.open('https://' + 'wa.me/' + configSalao.whatsapp + '?text=' + encodeURIComponent(msg), '_blank');
       e.target.reset();
       document.getElementById('grade-horarios').innerHTML = '<small style="color:#d4af37;">Agendamento realizado com sucesso!</small>';
     });
