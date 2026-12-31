@@ -1,7 +1,7 @@
-const SUPABASE_URL = "https://supabase.co";
+const SUPABASE_URL = "https://" + "yxdthxzibexgsmbhvxgh" + ".supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_efGqNaeDvU-O_bcbojtW8A_Ld2Mn4an";
 
-const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const GRADE_HORARIOS = [
   "08:00", "09:00", "10:00", "11:00",
