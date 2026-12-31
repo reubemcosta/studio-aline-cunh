@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aline Cunha | Técnica Internacional</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#3a081c" />
+  <script src="https://jsdelivr.net"></script>
+</head>
+<body>
+
+  <header>
+    <svg class="lotus-icon" viewBox="0 0 100 60">
+      <path d="M50 5 C60 22, 62 38, 50 52 C38 38, 40 22, 50 5 Z" />
+      <path d="M50 52 C32 45, 22 30, 26 15 C38 22, 45 36, 50 52 Z" />
+      <path d="M50 52 C68 45, 78 30, 74 15 C62 22, 55 36, 50 52 Z" />
+      <path d="M50 52 C24 52, 10 42, 8 28 C22 32, 36 42, 50 52 Z" />
+      <path d="M50 52 C76 52, 90 42, 92 28 C78 32, 64 42, 50 52 Z" />
+    </svg>
+
+    <h1 class="brand-title" id="salao-nome">Aline Cunha</h1>
+    <p class="brand-subtitle" id="salao-subtitulo">Técnica Internacional • Educadora • Palestrante</p>
+
+    <div class="top-actions">
+      <a href="#agendar" class="btn-gold">Agendar Horário</a>
+      <a href="#produtos" class="btn-outline">Linha Capilar</a>
+      <a id="link-instagram" href="https://instagram.com" target="_blank" class="btn-outline">@aline_cunhaoficial</a>
+      <button id="btn-instalar-app" class="btn-outline" style="display:none;">📲 Baixar App</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="servicos">
+      <h2 class="section-title">Tabela de Valores & Técnicas</h2>
+      <div class="section-divider"></div>
+      <div id="lista-servicos">Carregando tabela oficial...</div>
+    </section>
+
+    <section id="produtos">
+      <h2 class="section-title">Produtos & Cuidados Capilares</h2>
+      <div class="section-divider"></div>
+      <div class="grid-produtos" id="lista-produtos"></div>
+    </section>
+
+    <section id="agendar">
+      <h2 class="section-title">Agende Seu Atendimento</h2>
+      <div class="section-divider"></div>
+
+      <div class="agenda-box">
+        <form id="form-agendamento">
+          <div class="form-group">
+            <label>Seu Nome Completo</label>
+            <input type="text" id="cli-nome" class="form-control" placeholder="Digite seu nome" required />
+          </div>
+
+          <div class="form-group">
+            <label>Seu WhatsApp (com DDD)</label>
+            <input type="tel" id="cli-zap" class="form-control" placeholder="(84) 99999-9999" required />
+          </div>
+
+          <div class="form-group">
+            <label>Escolha o Procedimento</label>
+            <select id="cli-servico" class="form-control" required></select>
+          </div>
+
+          <div class="form-group">
+            <label>Escolha a Data</label>
+            <input type="date" id="cli-data" class="form-control" required />
+          </div>
+
+          <div class="form-group">
+            <label>Horários Disponíveis no Dia</label>
+            <div class="horarios-grid" id="grade-horarios">
+              <small style="color:#d4af37;">Selecione uma data acima para ver os horários abertos.</small>
+            </div>
+            <input type="hidden" id="cli-horario" required />
+          </div>
+
+          <button type="submit" class="btn-gold" style="width:100%; justify-content:center; margin-top:10px;">
+            Confirmar Agendamento & Enviar no WhatsApp
+          </button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-info">
+      <h3 class="titulo-luxo" style="color:var(--dourado); margin-bottom:8px;">Horários de Atendimento</h3>
+      <div class="footer-horarios" id="salao-horarios">Seg a Sáb: 08:00 às 19:00 | Dom: Fechado</div>
+      <p id="salao-endereco">Rua Antônio Calazans, Areia Branca - RN</p>
+    </div>
+    <p style="font-size:0.8rem; color:#9e7d89;">
+      © 2026 Aline Cunha • <a href="admin.html" style="color:var(--dourado); text-decoration:none;">Acesso Restrito (Portal da Dona)</a>
+    </p>
+  </footer>
+
+  <a id="zap-flutuante" href="https://wa.me" target="_blank" class="whatsapp-float">
+    WhatsApp Oficial
+  </a>
+  <script src="config.js"></script>
+  <script>
+    let configSalao = { whatsapp: '5584996697297', vagas_por_horario: 2 };
+
+    async function carregarPortal() {
+      const { data: cfg } = await supabaseClient.from('config_salao').select('*').eq('id', 1).single();
+      if (cfg) {
+        configSalao = cfg;
+        document.getElementById('salao-nome').textContent = cfg.nome_salao;
+        document.getElementById('salao-subtitulo').textContent = cfg.subtitulo;
+        document.getElementById('salao-horarios').textContent = cfg.horarios_texto;
+        document.getElementById('salao-endereco').textContent = cfg.endereco;
+        document.getElementById('link-instagram').href = 'https://instagram.com' + cfg.instagram;
+        document.getElementById('link-instagram').textContent = '@' + cfg.instagram;
+        document.getElementById('zap-flutuante').href = 'https://wa.me' + cfg.whatsapp;
+      }
+
+      const { data: servicos } = await supabaseClient.from('servicos').select('*').eq('ativo', true).order('preco');
+      const containerServicos = document.getElementById('lista-servicos');
+      const selectServico = document.getElementById('cli-servico');
+      containerServicos.innerHTML = '';
+      selectServico.innerHTML = '<option value="">Selecione um procedimento...</option>';
+
+      if (servicos) {
+        const grupos = {};
+        servicos.forEach(s => {
+          if (!grupos[s.categoria]) grupos[s.categoria] = [];
+          grupos[s.categoria].push(s);
+          selectServico.innerHTML += '<option value="' + s.nome + ' (' + formatarMoeda(s.preco) + ')">' + s.nome + ' - ' + formatarMoeda(s.preco) + '</option>';
+        });
+
+        for (const cat in grupos) {
+          let html = '<div class="categoria-bloco"><h3 class="categoria-titulo">' + cat + '</h3>';
+          grupos[cat].forEach(item => {
+            html += '<div class="servico-pill"><div class="servico-info"><strong>' + item.nome + '</strong>';
+            if (item.descricao) html += '<small>' + item.descricao + '</small>';
+            if (item.bonus) html += '<span class="bonus-tag">🎁 ' + item.bonus + '</span>';
+            html += '</div><div class="servico-preco-box">' + formatarMoeda(item.preco) + '</div></div>';
+          });
+          html += '</div>';
+          containerServicos.innerHTML += html;
+        }
+      }
+
+      const { data: produtos } = await supabaseClient.from('produtos').select('*').eq('disponivel', true);
+      const containerProd = document.getElementById('lista-produtos');
+      if (produtos && produtos.length > 0) {
+        containerProd.innerHTML = produtos.map(p => {
+          const img = p.imagem_url || 'https://unsplash.com';
+          const textoZap = encodeURIComponent('Olá Aline! Tenho interesse no produto: ' + p.nome + ' (' + formatarMoeda(p.preco) + ')');
+          return '<div class="card-produto"><img src="' + img + '" alt="' + p.nome + '"><div class="card-produto-body"><span class="produto-marca">' + (p.marca || 'Linha Profissional') + '</span><h4>' + p.nome + '</h4><p>' + (p.descricao || '') + '</p><div class="produto-footer"><span class="produto-preco">' + formatarMoeda(p.preco) + '</span><a href="https://wa.me' + configSalao.whatsapp + '?text=' + textoZap + '" target="_blank" class="btn-gold" style="padding:8px 16px; font-size:0.8rem;">Pedir no Zap</a></div></div></div>';
+        }).join('');
+      } else {
+        containerProd.innerHTML = '<p style="text-align:center; grid-column:1/-1; color:#d4af37;">Em breve novidades da nossa linha capilar.</p>';
+      }
+    }
+
+    const inputData = document.getElementById('cli-data');
+    inputData.min = new Date().toISOString().split('T')[0];
+
+    inputData.addEventListener('change', async () => {
+      const dataEscolhida = inputData.value;
+      const grade = document.getElementById('grade-horarios');
+      grade.innerHTML = 'Verificando disponibilidade...';
+
+      const { data: ocupados } = await supabaseClient
+        .from('agendamentos')
+        .select('horario')
+        .eq('data_agendamento', dataEscolhida)
+        .neq('status', 'Cancelado');
+
+      const contagem = {};
+      (ocupados || []).forEach(ag => {
+        contagem[ag.horario] = (contagem[ag.horario] || 0) + 1;
+      });
+
+      const limite = configSalao.vagas_por_horario || 2;
+      grade.innerHTML = '';
+
+      GRADE_HORARIOS.forEach(hora => {
+        const qtd = contagem[hora] || 0;
+        const lotado = qtd >= limite;
+        const btn = document.createElement('div');
+        btn.className = 'slot-btn' + (lotado ? ' lotado' : '');
+        btn.textContent = lotado ? hora + ' (Cheio)' : hora;
+
+        if (!lotado) {
+          btn.onclick = () => {
+            document.querySelectorAll('.slot-btn').forEach(b => b.classList.remove('selecionado'));
+            btn.classList.add('selecionado');
+            document.getElementById('cli-horario').value = hora;
+          };
+        }
+        grade.appendChild(btn);
+      });
+    });
+
+    document.getElementById('form-agendamento').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const nome = document.getElementById('cli-nome').value;
+      const zap = document.getElementById('cli-zap').value;
+      const servico = document.getElementById('cli-servico').value;
+      const data = document.getElementById('cli-data').value;
+      const horario = document.getElementById('cli-horario').value;
+
+      if (!horario) {
+        alert('Por favor, clique em um dos horários disponíveis!');
+        return;
+      }
+
+      const { error } = await supabaseClient.from('agendamentos').insert([{
+        cliente_nome: nome,
+        cliente_whatsapp: zap,
+        servico_nome: servico,
+        data_agendamento: data,
+        horario: horario
+      }]);
+
+      if (error) {
+        alert('Erro ao registrar agendamento: ' + error.message);
+        return;
+      }
+
+      const dataBR = data.split('-').reverse().join('/');
+      const msg = 'Olá Aline! Acabei de agendar pelo site:\n\n*Cliente:* ' + nome + '\n*Procedimento:* ' + servico + '\n*Data:* ' + dataBR + ' às ' + horario + '\n\nAguardo a confirmação!';
+      window.open('https://wa.me' + configSalao.whatsapp + '?text=' + encodeURIComponent(msg), '_blank');
+      e.target.reset();
+      document.getElementById('grade-horarios').innerHTML = '<small style="color:#d4af37;">Agendamento realizado com sucesso!</small>';
+    });
+
+    let deferredPrompt;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      const btn = document.getElementById('btn-instalar-app');
+      btn.style.display = 'inline-flex';
+      btn.onclick = () => deferredPrompt.prompt();
+    });
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js');
+    }
+
+    carregarPortal();
+  </script>
+</body>
+</html>
