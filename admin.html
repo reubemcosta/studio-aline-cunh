@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Portal da Dona | Aline Cunha</title>
   <link rel="stylesheet" href="style.css" />
-  <script src="https://jsdelivr.net"></script>
+  <script>document.write('<script src="https://' + 'cdn.jsdelivr.net' + '/npm/@supabase/supabase-js@2"><\/script>');</script>
   <style>
     .admin-nav { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 25px 0; }
     .tab-btn { background: rgba(255,255,255,0.08); color: var(--dourado-claro); border: 1px solid var(--dourado); padding: 10px 18px; border-radius: 30px; cursor: pointer; font-weight: 600; }
@@ -87,13 +87,7 @@
         </div>
         <table class="tabela-admin">
           <thead>
-            <tr>
-              <th>Data / Hora</th>
-              <th>Cliente</th>
-              <th>Procedimento</th>
-              <th>Status</th>
-              <th>Ações</th>
-            </tr>
+            <tr><th>Data / Hora</th><th>Cliente</th><th>Procedimento</th><th>Status</th><th>Ações</th></tr>
           </thead>
           <tbody id="lista-agenda-admin"></tbody>
         </table>
@@ -199,7 +193,6 @@
       </div>
     </div>
   </main>
-
   <script src="config.js"></script>
   <script>
     let dadosFinanceirosAtuais = [];
@@ -235,6 +228,7 @@
       carregarProdutosAdmin();
       carregarConfigSite();
     }
+
     document.getElementById('form-login').addEventListener('submit', async (e) => {
       e.preventDefault();
       const email = document.getElementById('login-email').value;
@@ -247,9 +241,7 @@
     document.getElementById('btn-recuperar-senha').addEventListener('click', async () => {
       const email = document.getElementById('login-email').value || prompt('Digite o seu e-mail cadastrado:');
       if (!email) return;
-      const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
-        redirectTo: window.location.href
-      });
+      const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo: window.location.href });
       if (error) alert('Erro: ' + error.message);
       else alert('Enviamos um link para o seu e-mail! Clique nele para cadastrar sua nova senha privada.');
     });
@@ -259,16 +251,10 @@
       const new_password = document.getElementById('nova-senha-input').value;
       const { error } = await supabaseClient.auth.updateUser({ password: new_password });
       if (error) alert('Erro ao salvar senha: ' + error.message);
-      else {
-        alert('Senha salva com sucesso!');
-        mostrarPainel();
-      }
+      else { alert('Senha salva com sucesso!'); mostrarPainel(); }
     });
 
-    document.getElementById('btn-sair').onclick = async () => {
-      await supabaseClient.auth.signOut();
-      location.reload();
-    };
+    document.getElementById('btn-sair').onclick = async () => { await supabaseClient.auth.signOut(); location.reload(); };
 
     function abrirAba(id, btn) {
       document.querySelectorAll('.painel-secao').forEach(s => s.classList.remove('active'));
@@ -284,20 +270,15 @@
       else query = query.gte('data_agendamento', new Date().toISOString().split('T')[0]);
 
       const { data } = await query;
-      const tbody = document.getElementById('lista-agenda-admin');
-      tbody.innerHTML = (data || []).map(ag => {
+      document.getElementById('lista-agenda-admin').innerHTML = (data || []).map(ag => {
         const dataBR = ag.data_agendamento.split('-').reverse().join('/');
         const telLimpo = ag.cliente_whatsapp.replace(/\D/g, '');
         const msgConfirma = 'Olá ' + ag.cliente_nome + '! Passando para confirmar seu horário no Studio Aline Cunha dia ' + dataBR + ' às ' + ag.horario + ' (' + ag.servico_nome + '). Te esperamos! ✨';
-        return '<tr><td><strong>' + dataBR + '</strong><br>' + ag.horario + '</td><td>' + ag.cliente_nome + '<br><small>' + ag.cliente_whatsapp + '</small></td><td>' + ag.servico_nome + '</td><td>' + ag.status + '</td><td><a href="https://wa.me' + telLimpo + '?text=' + encodeURIComponent(msgConfirma) + '" target="_blank" class="btn-mini" style="background:#25d366; color:#fff; text-decoration:none;">Confirmar Zap</a><button onclick="mudarStatus(\'' + ag.id + '\', \'Concluido\')" class="btn-mini" style="background:var(--dourado); color:#000;">Concluir</button><button onclick="mudarStatus(\'' + ag.id + '\', \'Cancelado\')" class="btn-mini" style="background:#ef4444; color:#fff;">Cancelar</button></td></tr>';
+        return '<tr><td><strong>' + dataBR + '</strong><br>' + ag.horario + '</td><td>' + ag.cliente_nome + '<br><small>' + ag.cliente_whatsapp + '</small></td><td>' + ag.servico_nome + '</td><td>' + ag.status + '</td><td><a href="https://' + 'wa.me/55' + telLimpo + '?text=' + encodeURIComponent(msgConfirma) + '" target="_blank" class="btn-mini" style="background:#25d366; color:#fff; text-decoration:none;">Confirmar Zap</a><button onclick="mudarStatus(\'' + ag.id + '\', \'Concluido\')" class="btn-mini" style="background:var(--dourado); color:#000;">Concluir</button><button onclick="mudarStatus(\'' + ag.id + '\', \'Cancelado\')" class="btn-mini" style="background:#ef4444; color:#fff;">Cancelar</button></td></tr>';
       }).join('');
     }
 
-    async function mudarStatus(id, status) {
-      await supabaseClient.from('agendamentos').update({ status }).eq('id', id);
-      carregarAgenda();
-    }
-
+    async function mudarStatus(id, status) { await supabaseClient.from('agendamentos').update({ status }).eq('id', id); carregarAgenda(); }
     async function carregarFinanceiro() {
       const mes = Number(document.getElementById('fin-mes').value);
       const ano = Number(document.getElementById('fin-ano').value);
@@ -305,14 +286,12 @@
       dadosFinanceirosAtuais = data || [];
 
       let entradas = 0, compras = 0, gastos = 0, invest = 0;
-      const tbody = document.getElementById('lista-financeiro');
-      tbody.innerHTML = dadosFinanceirosAtuais.map(item => {
+      document.getElementById('lista-financeiro').innerHTML = dadosFinanceirosAtuais.map(item => {
         const val = Number(item.valor);
         if (item.tipo === 'Entrada') entradas += val;
         else if (item.tipo === 'Compra Material') compras += val;
         else if (item.tipo === 'Gasto') gastos += val;
         else if (item.tipo === 'Investimento') invest += val;
-
         return '<tr><td>' + item.data_registro.split('-').reverse().join('/') + '</td><td>' + item.tipo + '</td><td>' + item.descricao + '</td><td><strong>' + formatarMoeda(val) + '</strong></td><td><button onclick="excluirItem(\'financeiro\', \'' + item.id + '\', carregarFinanceiro)" class="btn-mini" style="background:#ef4444; color:#fff;">X</button></td></tr>';
       }).join('');
 
@@ -322,6 +301,7 @@
       document.getElementById('kpi-invest').textContent = formatarMoeda(invest);
       document.getElementById('kpi-saldo').textContent = formatarMoeda(entradas - (compras + gastos + invest));
     }
+
     document.getElementById('form-financeiro').addEventListener('submit', async (e) => {
       e.preventDefault();
       const dataStr = document.getElementById('fin-data').value;
@@ -330,9 +310,7 @@
         tipo: document.getElementById('fin-tipo').value,
         valor: Number(document.getElementById('fin-valor').value),
         descricao: document.getElementById('fin-desc').value,
-        data_registro: dataStr,
-        ano: Number(partes[0]),
-        mes: Number(partes[1])
+        data_registro: dataStr, ano: Number(partes[0]), mes: Number(partes[1])
       }]);
       e.target.reset();
       document.getElementById('fin-data').value = dataStr;
@@ -341,9 +319,7 @@
 
     function exportarCSV() {
       let csv = 'Data;Tipo;Descricao;Valor\n';
-      dadosFinanceirosAtuais.forEach(i => {
-        csv += i.data_registro + ';' + i.tipo + ';' + i.descricao + ';' + i.valor + '\n';
-      });
+      dadosFinanceirosAtuais.forEach(i => { csv += i.data_registro + ';' + i.tipo + ';' + i.descricao + ';' + i.valor + '\n'; });
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const link = document.createElement('a');
       link.href = URL.createObjectURL(blob);
