@@ -168,7 +168,7 @@
           <input type="text" id="prd-nome" class="form-control" placeholder="Nome do Produto" required />
           <input type="text" id="prd-marca" class="form-control" placeholder="Marca (Ex: Mag Hair Cosméticos)" />
           <input type="number" step="0.01" id="prd-preco" class="form-control" placeholder="Valor de Venda R$" required />
-          <input type="url" id="prd-img" class="form-control" placeholder="Link da Foto do Produto (opcional)" />
+          <input type="file" id="prd-foto" class="form-control" accept="image/*" />
           <input type="text" id="prd-desc" class="form-control" placeholder="Descrição e benefícios do produto" style="grid-column:1/-1;" />
           <button type="submit" class="btn-gold" style="grid-column:1/-1; justify-content:center;">Publicar Produto no Site</button>
         </form>
@@ -343,6 +343,7 @@
       }]);
       e.target.reset();
       carregarServicosAdmin();
+      alert('Serviço adicionado!');
     });
 
     async function carregarProdutosAdmin() {
@@ -352,15 +353,29 @@
 
     document.getElementById('form-produto').addEventListener('submit', async (e) => {
       e.preventDefault();
-      await supabaseClient.from('produtos').insert([{
+      let urlFinal = '';
+      const arquivo = document.getElementById('prd-foto').files[0];
+
+      if (arquivo) {
+        const nomeArquivo = Date.now() + '-' + arquivo.name.replace(/[^a-zA-Z0-9.]/g, '');
+        const { error: errUp } = await supabaseClient.storage.from('produtos').upload(nomeArquivo, arquivo);
+        if (errUp) { alert('Erro ao enviar foto: ' + errUp.message); return; }
+        const { data: pub } = supabaseClient.storage.from('produtos').getPublicUrl(nomeArquivo);
+        urlFinal = pub.publicUrl;
+      }
+
+      const { error } = await supabaseClient.from('produtos').insert([{
         nome: document.getElementById('prd-nome').value,
         marca: document.getElementById('prd-marca').value,
         preco: Number(document.getElementById('prd-preco').value),
-        imagem_url: document.getElementById('prd-img').value,
+        imagem_url: urlFinal,
         descricao: document.getElementById('prd-desc').value
       }]);
+
+      if (error) { alert('Erro ao salvar produto: ' + error.message); return; }
       e.target.reset();
       carregarProdutosAdmin();
+      alert('Produto publicado com sucesso!');
     });
 
     async function carregarConfigSite() {
