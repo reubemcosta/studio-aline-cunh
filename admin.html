@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal da Dona | Aline Cunha</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://jsdelivr.net"></script>
+  <style>
+    .admin-nav { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 25px 0; }
+    .tab-btn { background: rgba(255,255,255,0.08); color: var(--dourado-claro); border: 1px solid var(--dourado); padding: 10px 18px; border-radius: 30px; cursor: pointer; font-weight: 600; }
+    .tab-btn.active { background: var(--dourado); color: var(--texto-escuro); }
+    .painel-secao { display: none; background: rgba(23, 2, 10, 0.85); border: 1px solid rgba(212,175,55,0.4); border-radius: 20px; padding: 25px; margin-bottom: 30px; }
+    .painel-secao.active { display: block; }
+    .resumo-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-bottom: 25px; }
+    .card-kpi { background: rgba(255,255,255,0.06); border: 1px solid rgba(212,175,55,0.35); border-radius: 14px; padding: 15px; text-align: center; }
+    .card-kpi span { font-size: 0.78rem; color: var(--dourado-claro); text-transform: uppercase; }
+    .card-kpi strong { display: block; font-size: 1.3rem; margin-top: 5px; }
+    .tabela-admin { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 0.88rem; }
+    .tabela-admin th, .tabela-admin td { padding: 10px; border-bottom: 1px solid rgba(212,175,55,0.2); text-align: left; }
+    .tabela-admin th { color: var(--dourado); }
+    .btn-mini { padding: 6px 12px; border-radius: 20px; border: none; cursor: pointer; font-size: 0.78rem; font-weight: 700; margin-right: 4px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+    @media(max-width:650px){ .grid-2 { grid-template-columns: 1fr; } .tabela-admin { display: block; overflow-x: auto; } }
+  </style>
+</head>
+<body>
+
+  <header style="padding: 25px 20px;">
+    <h1 class="brand-title" style="font-size:1.8rem;">Portal Administrativo • Aline Cunha</h1>
+    <p class="brand-subtitle">Gestão Completa, Agenda & Financeiro</p>
+    <div class="top-actions" style="margin-top:12px;">
+      <a href="index.html" class="btn-outline" style="padding:7px 16px; font-size:0.8rem;">Ver Portal da Cliente</a>
+      <button id="btn-sair" class="btn-outline" style="padding:7px 16px; font-size:0.8rem; display:none;">Sair do Painel</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="tela-login" class="agenda-box" style="max-width:450px; margin-top:30px;">
+      <h2 class="section-title" style="font-size:1.4rem;">Acesso da Proprietária</h2>
+      <div class="section-divider"></div>
+
+      <form id="form-login">
+        <div class="form-group">
+          <label>E-mail Cadastrado</label>
+          <input type="email" id="login-email" class="form-control" placeholder="seuemail@exemplo.com" required />
+        </div>
+        <div class="form-group">
+          <label>Sua Senha Privada</label>
+          <input type="password" id="login-senha" class="form-control" placeholder="••••••••" required />
+        </div>
+        <button type="submit" class="btn-gold" style="width:100%; justify-content:center;">Entrar no Sistema</button>
+      </form>
+
+      <div style="text-align:center; margin-top:18px;">
+        <button type="button" id="btn-recuperar-senha" style="background:none; border:none; color:var(--dourado-claro); text-decoration:underline; cursor:pointer; font-size:0.85rem;">
+          Primeiro acesso ou esqueci minha senha
+        </button>
+      </div>
+    </div>
+
+    <div id="tela-nova-senha" class="agenda-box" style="max-width:450px; margin-top:30px; display:none;">
+      <h2 class="section-title" style="font-size:1.4rem;">Criar Nova Senha Privada</h2>
+      <p style="font-size:0.85rem; text-align:center; margin-bottom:15px; color:#e8d5dc;">Escolha sua senha pessoal. Ela é criptografada e exclusiva sua.</p>
+      <form id="form-nova-senha">
+        <div class="form-group">
+          <label>Nova Senha (mínimo 6 caracteres)</label>
+          <input type="password" id="nova-senha-input" class="form-control" minlength="6" required />
+        </div>
+        <button type="submit" class="btn-gold" style="width:100%; justify-content:center;">Salvar Minha Senha e Entrar</button>
+      </form>
+    </div>
+    <div id="painel-logado" style="display:none;">
+      <div class="admin-nav">
+        <button class="tab-btn active" onclick="abrirAba('aba-agenda', this)">📅 Agenda & WhatsApp</button>
+        <button class="tab-btn" onclick="abrirAba('aba-financeiro', this)">💰 Financeiro Mensal</button>
+        <button class="tab-btn" onclick="abrirAba('aba-servicos', this)">✨ Serviços & Preços</button>
+        <button class="tab-btn" onclick="abrirAba('aba-produtos', this)">🧴 Produtos Capilares</button>
+        <button class="tab-btn" onclick="abrirAba('aba-site', this)">⚙️ Editar Site & Horários</button>
+      </div>
+
+      <div id="aba-agenda" class="painel-secao active">
+        <h3 class="categoria-titulo">Agendamentos das Clientes</h3>
+        <div class="form-group" style="max-width:250px;">
+          <label>Filtrar por Data (ou deixe vazio para ver próximos)</label>
+          <input type="date" id="filtro-data-agenda" class="form-control" onchange="carregarAgenda()" />
+        </div>
+        <table class="tabela-admin">
+          <thead>
+            <tr>
+              <th>Data / Hora</th>
+              <th>Cliente</th>
+              <th>Procedimento</th>
+              <th>Status</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="lista-agenda-admin"></tbody>
+        </table>
+      </div>
+
+      <div id="aba-financeiro" class="painel-secao">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:15px;">
+          <h3 class="categoria-titulo" style="margin:0;">Controle Financeiro Anual</h3>
+          <div style="display:flex; gap:8px;">
+            <select id="fin-mes" class="form-control" style="width:auto;" onchange="carregarFinanceiro()">
+              <option value="1">Janeiro</option><option value="2">Fevereiro</option><option value="3">Março</option>
+              <option value="4">Abril</option><option value="5">Maio</option><option value="6">Junho</option>
+              <option value="7">Julho</option><option value="8">Agosto</option><option value="9">Setembro</option>
+              <option value="10">Outubro</option><option value="11">Novembro</option><option value="12">Dezembro</option>
+            </select>
+            <input type="number" id="fin-ano" class="form-control" style="width:95px;" value="2026" onchange="carregarFinanceiro()" />
+            <button onclick="exportarCSV()" class="btn-outline" style="padding:8px 14px; font-size:0.8rem;">📥 Baixar Planilha</button>
+          </div>
+        </div>
+
+        <div class="resumo-cards">
+          <div class="card-kpi"><span>Entradas (Serviços/Vendas)</span><strong id="kpi-entradas" style="color:#4ade80;">R$ 0,00</strong></div>
+          <div class="card-kpi"><span>Compras de Material</span><strong id="kpi-compras" style="color:#fbbf24;">R$ 0,00</strong></div>
+          <div class="card-kpi"><span>Gastos Fixos/Extras</span><strong id="kpi-gastos" style="color:#f87171;">R$ 0,00</strong></div>
+          <div class="card-kpi"><span>Investimentos</span><strong id="kpi-invest" style="color:#60a5fa;">R$ 0,00</strong></div>
+          <div class="card-kpi" style="border-color:var(--dourado);"><span>Lucro Líquido do Mês</span><strong id="kpi-saldo" style="color:var(--dourado-claro);">R$ 0,00</strong></div>
+        </div>
+
+        <form id="form-financeiro" class="grid-2" style="background:rgba(255,255,255,0.04); padding:18px; border-radius:14px;">
+          <div class="form-group">
+            <label>Categoria do Lançamento</label>
+            <select id="fin-tipo" class="form-control" required>
+              <option value="Entrada">Entrada (Atendimento / Venda)</option>
+              <option value="Compra Material">Compra de Material (Produtos/Cosméticos)</option>
+              <option value="Gasto">Gasto do Salão (Energia, Água, Aluguel, etc.)</option>
+              <option value="Investimento">Investimento (Equipamentos, Cursos, Estrutura)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Valor (R$)</label>
+            <input type="number" step="0.01" id="fin-valor" class="form-control" placeholder="0.00" required />
+          </div>
+          <div class="form-group">
+            <label>Descrição (O que comprou / investiu / recebeu)</label>
+            <input type="text" id="fin-desc" class="form-control" placeholder="Ex: Progressiva Mag Hair / Atendimento Botox" required />
+          </div>
+          <div class="form-group">
+            <label>Data</label>
+            <input type="date" id="fin-data" class="form-control" required />
+          </div>
+          <button type="submit" class="btn-gold" style="grid-column:1/-1; justify-content:center;">Salvar Lançamento no Mês</button>
+        </form>
+
+        <table class="tabela-admin">
+          <thead><tr><th>Data</th><th>Tipo</th><th>Descrição</th><th>Valor</th><th>Excluir</th></tr></thead>
+          <tbody id="lista-financeiro"></tbody>
+        </table>
+      </div>
+      <div id="aba-servicos" class="painel-secao">
+        <h3 class="categoria-titulo">Adicionar ou Editar Tabela de Serviços</h3>
+        <form id="form-servico" class="grid-2" style="margin-bottom:20px;">
+          <input type="text" id="srv-cat" class="form-control" placeholder="Categoria (Ex: Botox Capilar)" required />
+          <input type="text" id="srv-nome" class="form-control" placeholder="Nome (Ex: Botox Cabelo M)" required />
+          <input type="number" step="0.01" id="srv-preco" class="form-control" placeholder="Valor R$" required />
+          <input type="text" id="srv-bonus" class="form-control" placeholder="Bônus (Ex: Limpeza de pontas GRÁTIS)" />
+          <input type="text" id="srv-desc" class="form-control" placeholder="Descrição breve" style="grid-column:1/-1;" />
+          <button type="submit" class="btn-gold" style="grid-column:1/-1; justify-content:center;">Adicionar Serviço na Tabela</button>
+        </form>
+        <table class="tabela-admin">
+          <thead><tr><th>Categoria</th><th>Serviço</th><th>Preço</th><th>Bônus</th><th>Ação</th></tr></thead>
+          <tbody id="lista-servicos-admin"></tbody>
+        </table>
+      </div>
+
+      <div id="aba-produtos" class="painel-secao">
+        <h3 class="categoria-titulo">Divulgar Material de Cabelo / Produtos</h3>
+        <form id="form-produto" class="grid-2" style="margin-bottom:20px;">
+          <input type="text" id="prd-nome" class="form-control" placeholder="Nome do Produto" required />
+          <input type="text" id="prd-marca" class="form-control" placeholder="Marca (Ex: Mag Hair Cosméticos)" />
+          <input type="number" step="0.01" id="prd-preco" class="form-control" placeholder="Valor de Venda R$" required />
+          <input type="url" id="prd-img" class="form-control" placeholder="Link da Foto do Produto (opcional)" />
+          <input type="text" id="prd-desc" class="form-control" placeholder="Descrição e benefícios do produto" style="grid-column:1/-1;" />
+          <button type="submit" class="btn-gold" style="grid-column:1/-1; justify-content:center;">Publicar Produto no Site</button>
+        </form>
+        <table class="tabela-admin">
+          <thead><tr><th>Produto</th><th>Marca</th><th>Valor</th><th>Ação</th></tr></thead>
+          <tbody id="lista-produtos-admin"></tbody>
+        </table>
+      </div>
+
+      <div id="aba-site" class="painel-secao">
+        <h3 class="categoria-titulo">Editar Informações Gerais do Site</h3>
+        <form id="form-config-site">
+          <div class="form-group"><label>Nome do Salão / Marca</label><input type="text" id="cfg-nome" class="form-control" /></div>
+          <div class="form-group"><label>Subtítulo / Especialidade</label><input type="text" id="cfg-sub" class="form-control" /></div>
+          <div class="form-group"><label>WhatsApp Oficial (somente números com 55 + DDD)</label><input type="text" id="cfg-zap" class="form-control" /></div>
+          <div class="form-group"><label>Instagram (sem @)</label><input type="text" id="cfg-insta" class="form-control" /></div>
+          <div class="form-group"><label>Endereço Completo</label><input type="text" id="cfg-end" class="form-control" /></div>
+          <div class="form-group"><label>Horários de Abertura (Aparece no rodapé)</label><input type="text" id="cfg-horarios" class="form-control" /></div>
+          <div class="form-group"><label>Vagas simultâneas por horário</label><input type="number" id="cfg-vagas" class="form-control" min="1" max="10" /></div>
+          <button type="submit" class="btn-gold" style="width:100%; justify-content:center;">Salvar Alterações no Site</button>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <script src="config.js"></script>
+  <script>
+    let dadosFinanceirosAtuais = [];
+
+    async function checarAuth() {
+      supabaseClient.auth.onAuthStateChange((event, session) => {
+        if (event === 'PASSWORD_RECOVERY') {
+          document.getElementById('tela-login').style.display = 'none';
+          document.getElementById('tela-nova-senha').style.display = 'block';
+        } else if (session) {
+          mostrarPainel();
+        }
+      });
+
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (session) mostrarPainel();
+    }
+
+    function mostrarPainel() {
+      document.getElementById('tela-login').style.display = 'none';
+      document.getElementById('tela-nova-senha').style.display = 'none';
+      document.getElementById('painel-logado').style.display = 'block';
+      document.getElementById('btn-sair').style.display = 'inline-block';
+
+      const hoje = new Date();
+      document.getElementById('fin-mes').value = hoje.getMonth() + 1;
+      document.getElementById('fin-ano').value = hoje.getFullYear();
+      document.getElementById('fin-data').value = hoje.toISOString().split('T')[0];
+
+      carregarAgenda();
+      carregarFinanceiro();
+      carregarServicosAdmin();
+      carregarProdutosAdmin();
+      carregarConfigSite();
+    }
+    document.getElementById('form-login').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value;
+      const password = document.getElementById('login-senha').value;
+      const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      if (error) alert('E-mail ou senha incorretos: ' + error.message);
+      else mostrarPainel();
+    });
+
+    document.getElementById('btn-recuperar-senha').addEventListener('click', async () => {
+      const email = document.getElementById('login-email').value || prompt('Digite o seu e-mail cadastrado:');
+      if (!email) return;
+      const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+        redirectTo: window.location.href
+      });
+      if (error) alert('Erro: ' + error.message);
+      else alert('Enviamos um link para o seu e-mail! Clique nele para cadastrar sua nova senha privada.');
+    });
+
+    document.getElementById('form-nova-senha').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const new_password = document.getElementById('nova-senha-input').value;
+      const { error } = await supabaseClient.auth.updateUser({ password: new_password });
+      if (error) alert('Erro ao salvar senha: ' + error.message);
+      else {
+        alert('Senha salva com sucesso!');
+        mostrarPainel();
+      }
+    });
+
+    document.getElementById('btn-sair').onclick = async () => {
+      await supabaseClient.auth.signOut();
+      location.reload();
+    };
+
+    function abrirAba(id, btn) {
+      document.querySelectorAll('.painel-secao').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    async function carregarAgenda() {
+      const filtro = document.getElementById('filtro-data-agenda').value;
+      let query = supabaseClient.from('agendamentos').select('*').order('data_agendamento').order('horario');
+      if (filtro) query = query.eq('data_agendamento', filtro);
+      else query = query.gte('data_agendamento', new Date().toISOString().split('T')[0]);
+
+      const { data } = await query;
+      const tbody = document.getElementById('lista-agenda-admin');
+      tbody.innerHTML = (data || []).map(ag => {
+        const dataBR = ag.data_agendamento.split('-').reverse().join('/');
+        const telLimpo = ag.cliente_whatsapp.replace(/\D/g, '');
+        const msgConfirma = 'Olá ' + ag.cliente_nome + '! Passando para confirmar seu horário no Studio Aline Cunha dia ' + dataBR + ' às ' + ag.horario + ' (' + ag.servico_nome + '). Te esperamos! ✨';
+        return '<tr><td><strong>' + dataBR + '</strong><br>' + ag.horario + '</td><td>' + ag.cliente_nome + '<br><small>' + ag.cliente_whatsapp + '</small></td><td>' + ag.servico_nome + '</td><td>' + ag.status + '</td><td><a href="https://wa.me' + telLimpo + '?text=' + encodeURIComponent(msgConfirma) + '" target="_blank" class="btn-mini" style="background:#25d366; color:#fff; text-decoration:none;">Confirmar Zap</a><button onclick="mudarStatus(\'' + ag.id + '\', \'Concluido\')" class="btn-mini" style="background:var(--dourado); color:#000;">Concluir</button><button onclick="mudarStatus(\'' + ag.id + '\', \'Cancelado\')" class="btn-mini" style="background:#ef4444; color:#fff;">Cancelar</button></td></tr>';
+      }).join('');
+    }
+
+    async function mudarStatus(id, status) {
+      await supabaseClient.from('agendamentos').update({ status }).eq('id', id);
+      carregarAgenda();
+    }
+
+    async function carregarFinanceiro() {
+      const mes = Number(document.getElementById('fin-mes').value);
+      const ano = Number(document.getElementById('fin-ano').value);
+      const { data } = await supabaseClient.from('financeiro').select('*').eq('mes', mes).eq('ano', ano).order('data_registro', { ascending: false });
+      dadosFinanceirosAtuais = data || [];
+
+      let entradas = 0, compras = 0, gastos = 0, invest = 0;
+      const tbody = document.getElementById('lista-financeiro');
+      tbody.innerHTML = dadosFinanceirosAtuais.map(item => {
+        const val = Number(item.valor);
+        if (item.tipo === 'Entrada') entradas += val;
+        else if (item.tipo === 'Compra Material') compras += val;
+        else if (item.tipo === 'Gasto') gastos += val;
+        else if (item.tipo === 'Investimento') invest += val;
+
+        return '<tr><td>' + item.data_registro.split('-').reverse().join('/') + '</td><td>' + item.tipo + '</td><td>' + item.descricao + '</td><td><strong>' + formatarMoeda(val) + '</strong></td><td><button onclick="excluirItem(\'financeiro\', \'' + item.id + '\', carregarFinanceiro)" class="btn-mini" style="background:#ef4444; color:#fff;">X</button></td></tr>';
+      }).join('');
+
+      document.getElementById('kpi-entradas').textContent = formatarMoeda(entradas);
+      document.getElementById('kpi-compras').textContent = formatarMoeda(compras);
+      document.getElementById('kpi-gastos').textContent = formatarMoeda(gastos);
+      document.getElementById('kpi-invest').textContent = formatarMoeda(invest);
+      document.getElementById('kpi-saldo').textContent = formatarMoeda(entradas - (compras + gastos + invest));
+    }
+    document.getElementById('form-financeiro').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const dataStr = document.getElementById('fin-data').value;
+      const partes = dataStr.split('-');
+      await supabaseClient.from('financeiro').insert([{
+        tipo: document.getElementById('fin-tipo').value,
+        valor: Number(document.getElementById('fin-valor').value),
+        descricao: document.getElementById('fin-desc').value,
+        data_registro: dataStr,
+        ano: Number(partes[0]),
+        mes: Number(partes[1])
+      }]);
+      e.target.reset();
+      document.getElementById('fin-data').value = dataStr;
+      carregarFinanceiro();
+    });
+
+    function exportarCSV() {
+      let csv = 'Data;Tipo;Descricao;Valor\n';
+      dadosFinanceirosAtuais.forEach(i => {
+        csv += i.data_registro + ';' + i.tipo + ';' + i.descricao + ';' + i.valor + '\n';
+      });
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = 'financeiro-aline-cunha.csv';
+      link.click();
+    }
+
+    async function carregarServicosAdmin() {
+      const { data } = await supabaseClient.from('servicos').select('*').order('categoria');
+      document.getElementById('lista-servicos-admin').innerHTML = (data || []).map(s => '<tr><td>' + s.categoria + '</td><td>' + s.nome + '</td><td>' + formatarMoeda(s.preco) + '</td><td>' + (s.bonus || '-') + '</td><td><button onclick="excluirItem(\'servicos\', \'' + s.id + '\', carregarServicosAdmin)" class="btn-mini" style="background:#ef4444; color:#fff;">Excluir</button></td></tr>').join('');
+    }
+
+    document.getElementById('form-servico').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await supabaseClient.from('servicos').insert([{
+        categoria: document.getElementById('srv-cat').value,
+        nome: document.getElementById('srv-nome').value,
+        preco: Number(document.getElementById('srv-preco').value),
+        bonus: document.getElementById('srv-bonus').value,
+        descricao: document.getElementById('srv-desc').value
+      }]);
+      e.target.reset();
+      carregarServicosAdmin();
+    });
+
+    async function carregarProdutosAdmin() {
+      const { data } = await supabaseClient.from('produtos').select('*');
+      document.getElementById('lista-produtos-admin').innerHTML = (data || []).map(p => '<tr><td>' + p.nome + '</td><td>' + (p.marca || '-') + '</td><td>' + formatarMoeda(p.preco) + '</td><td><button onclick="excluirItem(\'produtos\', \'' + p.id + '\', carregarProdutosAdmin)" class="btn-mini" style="background:#ef4444; color:#fff;">Excluir</button></td></tr>').join('');
+    }
+
+    document.getElementById('form-produto').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await supabaseClient.from('produtos').insert([{
+        nome: document.getElementById('prd-nome').value,
+        marca: document.getElementById('prd-marca').value,
+        preco: Number(document.getElementById('prd-preco').value),
+        imagem_url: document.getElementById('prd-img').value,
+        descricao: document.getElementById('prd-desc').value
+      }]);
+      e.target.reset();
+      carregarProdutosAdmin();
+    });
+
+    async function carregarConfigSite() {
+      const { data } = await supabaseClient.from('config_salao').select('*').eq('id', 1).single();
+      if (data) {
+        document.getElementById('cfg-nome').value = data.nome_salao;
+        document.getElementById('cfg-sub').value = data.subtitulo;
+        document.getElementById('cfg-zap').value = data.whatsapp;
+        document.getElementById('cfg-insta').value = data.instagram;
+        document.getElementById('cfg-end').value = data.endereco;
+        document.getElementById('cfg-horarios').value = data.horarios_texto;
+        document.getElementById('cfg-vagas').value = data.vagas_por_horario || 2;
+      }
+    }
+
+    document.getElementById('form-config-site').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await supabaseClient.from('config_salao').update({
+        nome_salao: document.getElementById('cfg-nome').value,
+        subtitulo: document.getElementById('cfg-sub').value,
+        whatsapp: document.getElementById('cfg-zap').value,
+        instagram: document.getElementById('cfg-insta').value,
+        endereco: document.getElementById('cfg-end').value,
+        horarios_texto: document.getElementById('cfg-horarios').value,
+        vagas_por_horario: Number(document.getElementById('cfg-vagas').value)
+      }).eq('id', 1);
+      alert('Site atualizado com sucesso!');
+    });
+
+    async function excluirItem(tabela, id, callback) {
+      if (!confirm('Deseja realmente excluir este item?')) return;
+      await supabaseClient.from(tabela).delete().eq('id', id);
+      callback();
+    }
+
+    checarAuth();
+  </script>
+</body>
+</html>
